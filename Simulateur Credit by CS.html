@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<title>Simulateur de Crédit — Cherif SALL</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+
+/* ══════════════════════════════════════
+   MODE CLAIR — Fond bleu profond
+══════════════════════════════════════ */
+:root {
+  --bg1: #0f2560;
+  --bg2: #0a1a4a;
+  --bg3: #0d2058;
+
+  --card:        rgba(255,255,255,0.09);
+  --card-hover:  rgba(255,255,255,0.13);
+  --card-border: rgba(255,255,255,0.14);
+  --card-solid:  rgba(20,50,120,0.7);
+
+  --text:        #ffffff;
+  --text-muted:  rgba(180,205,255,0.75);
+  --text-dim:    rgba(140,170,230,0.5);
+  --label:       rgba(160,190,255,0.6);
+
+  --accent:      #5b8fff;
+  --accent2:     #3a6bec;
+  --accent-glow: rgba(91,143,255,0.35);
+  --green:       #4ade80;
+  --green-dim:   rgba(74,222,128,0.15);
+
+  --input-bg:    rgba(255,255,255,0.07);
+  --input-border:rgba(255,255,255,0.15);
+
+  --slider-track:rgba(255,255,255,0.15);
+  --slider-thumb:#5b8fff;
+
+  --table-head:  rgba(255,255,255,0.06);
+  --table-alt:   rgba(255,255,255,0.03);
+  --table-hover: rgba(91,143,255,0.12);
+}
+
+/* ══════════════════════════════════════
+   MODE SOMBRE — Fond noir profond
+══════════════════════════════════════ */
+[data-theme="dark"] {
+  --bg1: #080808;
+  --bg2: #0c0c0c;
+  --bg3: #101010;
+
+  --card:        rgba(255,255,255,0.05);
+  --card-hover:  rgba(255,255,255,0.08);
+  --card-border: rgba(255,255,255,0.09);
+  --card-solid:  rgba(30,30,30,0.85);
+
+  --text:        #f0f4ff;
+  --text-muted:  rgba(180,190,220,0.7);
+  --text-dim:    rgba(120,130,160,0.5);
+  --label:       rgba(140,150,190,0.6);
+
+  --accent:      #6a9fff;
+  --accent2:     #4a7eff;
+  --accent-glow: rgba(106,159,255,0.3);
+  --green:       #4ade80;
+  --green-dim:   rgba(74,222,128,0.12);
+
+  --input-bg:    rgba(255,255,255,0.04);
+  --input-border:rgba(255,255,255,0.1);
+
+  --slider-track:rgba(255,255,255,0.1);
+  --slider-thumb:#6a9fff;
+
+  --table-head:  rgba(255,255,255,0.04);
+  --table-alt:   rgba(255,255,255,0.02);
+  --table-hover: rgba(106,159,255,0.1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin:0; padding:0; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg1);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  padding-bottom: 72px;
+  transition: background 0.4s;
+}
+
+/* Fond gradient animé */
+.bg-mesh {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 60% at 15% 10%, rgba(91,143,255,0.22) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 50% at 85% 85%, rgba(58,107,236,0.18) 0%, transparent 55%),
+    radial-gradient(ellipse 40% 40% at 50% 50%, rgba(30,70,180,0.1) 0%, transparent 60%);
+}
+[data-theme="dark"] .bg-mesh {
+  background:
+    radial-gradient(ellipse 60% 50% at 10% 10%, rgba(106,159,255,0.07) 0%, transparent 55%),
+    radial-gradient(ellipse 40% 40% at 90% 90%, rgba(74,126,255,0.06) 0%, transparent 50%);
+}
+.bg-dots {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image: radial-gradient(rgba(255,255,255,0.055) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+[data-theme="dark"] .bg-dots {
+  background-image: radial-gradient(rgba(255,255,255,0.025) 1px, transparent 1px);
+}
+
+.wrapper {
+  position: relative; z-index: 1;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 0 28px;
+}
+
+/* ══ TOPBAR ══ */
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 28px 0 0;
+}
+.brand-pill {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 9px 18px;
+  background: linear-gradient(135deg, rgba(91,143,255,0.16), rgba(255,255,255,0.06));
+  border: 1px solid rgba(150,190,255,0.24);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #dbe7ff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), 0 8px 24px rgba(5,16,45,0.18);
+}
+.topbar-right { display: flex; gap: 10px; }
+
+.btn-theme {
+  padding: 9px 18px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.04));
+  color: var(--text-muted);
+  font-family: 'Inter', sans-serif;
+  font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: all 0.25s;
+  backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+}
+.btn-theme:hover { background: linear-gradient(135deg, rgba(255,255,255,0.12), rgba(255,255,255,0.06)); color: var(--text); transform: translateY(-1px); }
+
+.btn-pdf {
+  padding: 10px 20px; border-radius: 999px; border: none;
+  background: linear-gradient(135deg, #7aa8ff, var(--accent2) 45%, var(--accent));
+  color: #fff;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px; font-weight: 800;
+  cursor: pointer; transition: all 0.25s;
+  box-shadow: 0 10px 28px rgba(43,95,214,0.35), inset 0 1px 0 rgba(255,255,255,0.22);
+  letter-spacing: 0.04em;
+}
+.btn-pdf:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(43,95,214,0.42), inset 0 1px 0 rgba(255,255,255,0.28); }
+
+/* ══ HERO ══ */
+.hero { padding: 44px 0 34px; }
+.hero-eyebrow {
+  font-size: 11px; font-weight: 600;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--text-muted); margin-bottom: 10px;
+}
+.hero h1 {
+  font-size: clamp(34px, 5vw, 56px);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: #f7fbff;
+  margin-bottom: 12px;
+  text-shadow: 0 10px 35px rgba(0,0,0,0.16);
+}
+.hero-sub {
+  font-size: 15px;
+  color: rgba(214,227,255,0.82);
+  font-weight: 400;
+  max-width: 700px;
+}
+
+/* ══ LAYOUT ══ */
+.layout {
+  display: grid;
+  grid-template-columns: 0.85fr 1.15fr;
+  gap: 20px;
+  align-items: start;
+}
+@media(max-width:900px){ .layout{ grid-template-columns:1fr; } }
+
+/* ══ CARD ══ */
+.card {
+  background: linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0.06));
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 26px;
+  padding: 24px;
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  transition: background 0.3s, transform 0.25s, box-shadow 0.25s;
+  box-shadow: 0 18px 50px rgba(5,15,45,0.2), inset 0 1px 0 rgba(255,255,255,0.08);
+}
+.card:hover {
+  box-shadow: 0 24px 60px rgba(5,15,45,0.24), inset 0 1px 0 rgba(255,255,255,0.1);
+}
+
+/* ══ SECTION LABELS ══ */
+.section-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--label);
+  margin-bottom: 6px;
+}
+.section-value {
+  font-size: 34px;
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: -0.02em;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+.section-hint {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-bottom: 14px;
+}
+
+/* ══ SLIDER ══ */
+.slider-wrap { margin-bottom: 18px; }
+.slider-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-top: 6px;
+}
+input[type=range] {
+  -webkit-appearance: none;
+  width: 100%; height: 5px;
+  background: var(--slider-track);
+  border-radius: 10px;
+  outline: none;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--slider-thumb);
+  box-shadow: 0 0 0 4px rgba(91,143,255,0.25), 0 2px 8px rgba(0,0,0,0.3);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+input[type=range]::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 6px rgba(91,143,255,0.3), 0 4px 12px rgba(0,0,0,0.4);
+}
+input[type=range]::-moz-range-thumb {
+  width: 22px; height: 22px;
+  border-radius: 50%; border: none;
+  background: var(--slider-thumb);
+  box-shadow: 0 0 0 4px rgba(91,143,255,0.25);
+  cursor: pointer;
+}
+
+/* Slider rempli côté gauche via JS (couleur accent) */
+input[type=range].filled { background: linear-gradient(to right, var(--accent) 0%, var(--slider-track) 0%); }
+
+/* ══ FORM FIELDS ══ */
+.field { margin-bottom: 14px; }
+.field-label {
+  display: block;
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--label); margin-bottom: 8px;
+}
+.input-wrap { position: relative; display: flex; align-items: center; }
+.input-wrap input, select.sel {
+  width: 100%;
+  padding: 13px 46px 13px 16px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.05));
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 16px;
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-size: 14px; font-weight: 600;
+  outline: none;
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+  appearance: none;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+}
+select.sel { padding: 12px 16px; cursor: pointer; }
+.input-wrap input:focus, select.sel:focus {
+  border-color: rgba(126,176,255,0.8);
+  background: rgba(91,143,255,0.12);
+  box-shadow: 0 0 0 4px rgba(91,143,255,0.12);
+}
+.input-wrap input::placeholder { color: var(--text-dim); font-weight: 300; }
+.isuffix {
+  position: absolute; right: 14px;
+  font-size: 12px; font-weight: 700;
+  color: var(--accent); pointer-events: none;
+}
+
+.sep { height: 1px; background: var(--card-border); margin: 22px 0; }
+
+.ins-toggle {
+  display: flex; align-items: center; gap: 12px;
+  cursor: pointer;
+  padding: 13px 16px;
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 12px;
+  transition: border-color 0.2s;
+}
+.ins-toggle:hover { border-color: rgba(91,143,255,0.4); }
+.ins-toggle input[type=checkbox] { width:17px; height:17px; accent-color:var(--accent); cursor:pointer; }
+.ins-toggle span { font-size: 13px; font-weight: 500; color: var(--text-muted); }
+
+#insurance-options {
+  margin-top: 14px; padding: 18px;
+  background: rgba(0,0,0,0.15);
+  border: 1px solid var(--input-border);
+  border-radius: 12px;
+  animation: fadeIn 0.2s ease;
+}
+@keyframes fadeIn { from{opacity:0;transform:translateY(-6px)} to{opacity:1;transform:none} }
+
+.btn-calc {
+  width: 100%; margin-top: 26px; padding: 15px;
+  background: linear-gradient(135deg, var(--accent2), var(--accent));
+  color: #fff; border: none; border-radius: 12px;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px; font-weight: 700;
+  letter-spacing: 0.05em; text-transform: uppercase;
+  cursor: pointer; transition: all 0.25s;
+  box-shadow: 0 6px 24px var(--accent-glow);
+  position: relative; overflow: hidden;
+}
+.btn-calc::after {
+  content:''; position:absolute; inset:0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+  transform: translateX(-100%); transition: transform 0.5s;
+}
+.btn-calc:hover::after { transform: translateX(100%); }
+.btn-calc:hover { transform: translateY(-2px); box-shadow: 0 10px 32px var(--accent-glow); }
+
+/* ══ RÉSULTATS CARD ══ */
+.result-card {
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.11), rgba(255,255,255,0.06)),
+    radial-gradient(circle at top right, rgba(115,161,255,0.14), transparent 32%);
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 28px;
+  padding: 30px;
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  display: flex; flex-direction: column;
+  gap: 0;
+  box-shadow: 0 22px 60px rgba(4,14,40,0.26), inset 0 1px 0 rgba(255,255,255,0.1);
+}
+
+#recapSaisie {
+  text-align: right;
+  font-size: 11px; color: var(--text-dim);
+  margin-bottom: 18px;
+}
+#recapSaisie strong { color: var(--text-muted); font-weight: 600; }
+
+#placeholder {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  min-height: 320px;
+  text-align: center;
+}
+.ph-icon { font-size: 52px; margin-bottom: 16px; opacity: 0.2; }
+.ph-text { font-size: 14px; color: var(--text-dim); line-height: 1.7; }
+
+/* ══ KPI GRID ══ */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.kpi {
+  background: linear-gradient(180deg, rgba(7,20,58,0.32), rgba(255,255,255,0.05));
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 18px;
+  padding: 18px 18px;
+  transition: background 0.2s, transform 0.2s, border-color 0.2s;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+}
+[data-theme="dark"] .kpi { background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.015)); }
+.kpi:hover { background: var(--card-hover); transform: translateY(-1px); border-color: rgba(255,255,255,0.16); }
+
+.kpi-total {
+  grid-column: span 2;
+  text-align: center;
+  padding: 22px;
+  background: linear-gradient(135deg, rgba(91,143,255,0.16), rgba(255,255,255,0.05));
+  border-color: rgba(130,175,255,0.3);
+}
+[data-theme="dark"] .kpi-total { background: linear-gradient(135deg, rgba(106,159,255,0.12), rgba(255,255,255,0.02)); }
+
+.kpi-label {
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--label); margin-bottom: 8px;
+}
+.kpi-value {
+  font-size: 21px; font-weight: 800;
+  color: var(--text);
+  word-break: break-word;
+  letter-spacing: -0.02em; line-height: 1.15;
+}
+.kpi-loan .kpi-value { color: #fff; }
+.kpi-ins  .kpi-value { color: var(--green); }
+.kpi-total .kpi-value {
+  font-size: 34px; color: #dbe7ff;
+  letter-spacing: -0.02em;
+}
+
+/* ══ CHART ══ */
+.chart-wrap {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgba(4,17,52,0.42), rgba(255,255,255,0.04)),
+    radial-gradient(circle at top right, rgba(114,163,255,0.14), transparent 28%);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 20px;
+  padding: 18px 18px 10px;
+  height: 360px;
+  margin-bottom: 18px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+}
+.chart-wrap::before {
+  content: 'Évolution du remboursement';
+  position: absolute;
+  top: 16px; left: 18px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(214,227,255,0.72);
+}
+.chart-wrap canvas { margin-top: 18px; }
+[data-theme="dark"] .chart-wrap { background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.015)); }
+
+
+.chart-meta {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.chart-chip {
+  padding: 7px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: rgba(223,234,255,0.85);
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.08);
+}
+
+/* ══ ACTIONS ══ */
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.btn-act {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 10px 16px; border-radius: 12px;
+  font-family: 'Inter', sans-serif;
+  font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: all 0.18s;
+  letter-spacing: 0.03em;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+}
+.btn-ghost {
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  color: var(--text-muted);
+}
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); background: rgba(91,143,255,0.1); }
+.btn-green {
+  background: var(--green-dim);
+  border: 1px solid rgba(74,222,128,0.25);
+  color: var(--green);
+}
+.btn-green:hover { background: rgba(74,222,128,0.2); }
+.btn-teal {
+  background: rgba(34,211,238,0.08);
+  border: 1px solid rgba(34,211,238,0.2);
+  color: #22d3ee;
+}
+.btn-teal:hover { background: rgba(34,211,238,0.15); }
+
+/* ══ TABLE ══ */
+.table-wrap {
+  display: none; border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 18px; overflow: hidden;
+  max-height: 300px; overflow-y: auto;
+  background: linear-gradient(180deg, rgba(5,16,44,0.28), rgba(255,255,255,0.03));
+}
+.table-wrap::-webkit-scrollbar { width: 5px; }
+.table-wrap::-webkit-scrollbar-track { background: var(--input-bg); }
+.table-wrap::-webkit-scrollbar-thumb { background: var(--input-border); border-radius: 3px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+th {
+  background: var(--table-head);
+  color: var(--accent); font-size: 10px; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 11px 10px; text-align: right;
+  position: sticky; top: 0;
+  border-bottom: 1px solid var(--card-border); z-index: 5;
+}
+td {
+  padding: 9px 10px; text-align: right;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  color: var(--text-muted); font-variant-numeric: tabular-nums;
+}
+tbody tr:nth-child(even) td { background: var(--table-alt); }
+tbody tr:hover td { color: var(--text); background: var(--table-hover); }
+tbody tr:last-child td { border-bottom: none; }
+
+/* ══ FOOTER ══ */
+footer {
+  position: fixed; bottom: 0; left: 0; width: 100%;
+  backdrop-filter: blur(20px);
+  text-align: center; padding: 13px;
+  font-size: 11px; color: var(--text-dim);
+  z-index: 100; letter-spacing: 0.05em;
+}
+[data-theme="dark"] footer {
+  background: rgba(8,8,8,0.92);
+  border-top-color: rgba(106,159,255,0.08);
+}
+footer strong { color: white; font-weight: 700; }
+
+/* ══ PDF OVERLAY ══ */
+#pdfOverlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(5,10,30,0.85);
+  backdrop-filter: blur(12px); z-index: 9999;
+  align-items: center; justify-content: center;
+  flex-direction: column; gap: 18px;
+}
+[data-theme="dark"] #pdfOverlay { background: rgba(0,0,0,0.88); }
+#pdfOverlay.active { display: flex; }
+.spinner {
+  width: 50px; height: 50px;
+  border: 3px solid rgba(91,143,255,0.2);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+.spinner-label {
+  color: var(--text-muted); font-size: 13px;
+  font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ══ ANIM ══ */
+.card, .result-card { animation: up 0.5s ease both; }
+.result-card { animation-delay: 0.08s; }
+@keyframes up { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:none} }
+
+</style>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<div class="bg-dots"></div>
+
+<div id="pdfOverlay">
+  <div class="spinner"></div>
+  <div class="spinner-label">Génération du PDF…</div>
+</div>
+
+<div class="wrapper">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="brand-pill">💳 Simulateur Crédit</div>
+    <div class="topbar-right">
+      <button class="btn-theme" id="themeBtn" onclick="toggleTheme()">🌙 Mode sombre</button>
+      <button class="btn-pdf" onclick="telechargerPDF()">⬇ Exporter PDF</button>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-eyebrow">Règle les paramètres ou saisis directement les valeurs</div>
+    <h1>Simulateur de Crédit</h1>
+    <p class="hero-sub">Analyse précise de votre financement — mensualités, intérêts, coût total</p>
+  </div>
+
+  <!-- LAYOUT -->
+  <div class="layout">
+
+    <!-- FORMULAIRE -->
+    <div class="card">
+
+      <!-- DEVISE -->
+      <div class="field">
+        <label class="field-label">Devise</label>
+        <select class="sel" id="devise" onchange="onDeviseChange()">
+          <option value="EUR">Euro (€)</option>
+          <option value="FCFA">FCFA (CFA)</option>
+          <option value="USD">Dollar ($)</option>
+        </select>
+      </div>
+
+      <!-- MONTANT -->
+      <div class="slider-wrap">
+        <div class="section-label">Montant du prêt</div>
+        <div class="input-wrap" id="montantInputWrap" style="margin-bottom:10px;">
+          <input id="montant" type="text" placeholder="Ex : 150 000"
+                 oninput="this.value=Number(this.value.replace(/\D/g,'')).toLocaleString('fr-FR')"
+                 onblur="commitMontant()" onkeydown="if(event.key==='Enter')commitMontant()">
+          <span class="isuffix" id="deviseSuffix">€</span>
+        </div>
+        <div class="section-hint" id="hintMontant">Valeur en <span id="symHint">€</span> — glisse le curseur ou saisis directement le montant</div>
+        <input type="range" id="sliderMontant" min="10000" max="2000000" step="1000" value="10000"
+               oninput="onSliderMontant()" class="filled">
+        <div class="slider-row">
+          <span id="minMontantLabel">10 000 €</span><span id="maxMontantLabel">2 000 000 €</span>
+        </div>
+
+      </div>
+
+      <!-- DURÉE -->
+      <div class="slider-wrap">
+        <div class="section-label">Durée</div>
+        <div class="input-wrap" id="dureeInputWrap" style="margin-bottom:10px;">
+          <input id="dureeInput" type="number" placeholder="Ex : 240" min="1" max="600"
+                 oninput="commitDuree()" onblur="commitDuree()" onkeydown="if(event.key==='Enter')commitDuree()">
+          <span class="isuffix">mois</span>
+        </div>
+        <div class="section-hint">Glisse le curseur ou saisis directement la durée</div>
+        <input type="range" id="sliderDuree" min="12" max="360" step="6" value="12"
+               oninput="onSliderDuree()" class="filled">
+        <div class="slider-row"><span>12</span><span>360</span></div>
+      </div>
+
+      <!-- TAUX -->
+      <div class="slider-wrap">
+        <div class="section-label">Taux annuel</div>
+        <div class="input-wrap" id="tauxInputWrap" style="margin-bottom:10px;">
+          <input id="tauxInput" type="number" placeholder="Ex : 3.8" step="0.01" min="0.01" max="30"
+                 oninput="commitTaux()" onblur="commitTaux()" onkeydown="if(event.key==='Enter')commitTaux()">
+          <span class="isuffix">%</span>
+        </div>
+        <div class="section-hint">Glisse le curseur ou saisis directement le taux</div>
+        <input type="range" id="sliderTaux" min="0.1" max="15" step="0.1" value="0.1"
+               oninput="onSliderTaux()" class="filled">
+        <div class="slider-row"><span>0.1</span><span>15</span></div>
+      </div>
+
+      <div class="sep"></div>
+
+      <!-- ASSURANCE -->
+      <label class="ins-toggle">
+        <input type="checkbox" id="hasInsurance" onchange="toggleInsurance()">
+        <span>Inclure une assurance emprunteur</span>
+      </label>
+
+      <div id="insurance-options" style="display:none;">
+        <div class="field" style="margin-bottom:14px;">
+          <label class="field-label">Type d'assurance</label>
+          <select class="sel" id="typeAssurance">
+            <option value="fixe">Taux fixe (Capital initial)</option>
+            <option value="degressive">Taux dégressif (Capital restant)</option>
+          </select>
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label class="field-label">Taux d'assurance</label>
+          <div class="input-wrap">
+            <input id="tauxAssurance" type="number" step="0.01" placeholder="0.35"
+                   oninput="calculerSimulation()">
+            
+          </div>
+        </div>
+      </div>
+
+      
+    </div>
+
+    <!-- RÉSULTATS -->
+    <div class="result-card">
+      <div id="recapSaisie"></div>
+
+      <div id="placeholder">
+        <div class="ph-icon">📊</div>
+        <div class="ph-text">Ajustez les paramètres<br>pour lancer la simulation</div>
+      </div>
+
+      <div id="blocResultats" style="display:none;">
+        <div class="kpi-grid">
+          <div class="kpi kpi-loan">
+            <div class="kpi-label">Mensualité Prêt (Hors Ass.)</div>
+            <div class="kpi-value" id="resMensualite">—</div>
+          </div>
+          <div class="kpi kpi-ins" id="kpiInsSingle">
+            <div class="kpi-label">Assurance (Mois 1)</div>
+            <div class="kpi-value" id="resMensAssurance">—</div>
+          </div>
+          <div class="kpi kpi-loan">
+            <div class="kpi-label">Total Intérêts</div>
+            <div class="kpi-value" id="resTotalInterets">—</div>
+          </div>
+          <div class="kpi kpi-ins" id="kpiInsTotal">
+            <div class="kpi-label">Total Assurance</div>
+            <div class="kpi-value" id="resTotalAssurance">—</div>
+          </div>
+          <div class="kpi kpi-total">
+            <div class="kpi-label">Montant Total du Crédit (Capital + Intérêts + Assu)</div>
+            <div class="kpi-value" id="resCoutGlobal">—</div>
+          </div>
+        </div>
+
+        <div class="chart-meta">
+          
+        </div>
+        <div class="chart-wrap">
+          <canvas id="remboursementChart"></canvas>
+        </div>
+
+        <div class="actions">
+          <button class="btn-act btn-ghost" id="btnTableau" onclick="toggleTable()">≡ Tableau amortissement</button>
+          <button class="btn-act btn-green" onclick="exportCSV()">↓ CSV</button>
+          <button class="btn-act btn-teal" onclick="exportExcel()">↓ Excel</button>
+        </div>
+
+        <div class="table-wrap" id="tableWrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Mois</th><th>Mens. Totale</th><th>Intérêts</th>
+                <th>Assurance</th><th>Cap. Remboursé</th><th>Restant dû</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /layout -->
+
+
+
+</div>
+
+<footer>Simulateur de Crédit Pro &nbsp;·&nbsp; by <strong>Cherif SALL</strong></footer>
+
+<script>
+let myChart = null;
+let lastSimData = null;
+const SYM = { EUR:'€', FCFA:'FCFA', USD:'$' };
+
+// Etat courant (null = pas encore saisi)
+let curMontant = null;
+let curDuree   = null;
+let curTaux    = null;
+
+/* ── Thème ── */
+let isDark = false;
+function toggleTheme(){
+  isDark = !isDark;
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  document.getElementById('themeBtn').innerHTML = isDark ? '☀️ Mode clair' : '🌙 Mode sombre';
+  if(myChart) rebuildChart();
+}
+
+/* ── Devise ── */
+function getDevise(){ return document.getElementById("devise").value; }
+function getSym(){ return SYM[getDevise()]||'€'; }
+function onDeviseChange(){
+  const sym = getSym();
+  document.getElementById("deviseSuffix").textContent = sym;
+  document.getElementById("symHint").textContent = sym;
+  updateMontantLabels();
+  if(curMontant) calculerSimulation();
+}
+
+function updateMontantLabels(){
+  const sym = getSym();
+  const slider = document.getElementById('sliderMontant');
+  document.getElementById('minMontantLabel').textContent = '10 000 ' + sym;
+  document.getElementById('maxMontantLabel').textContent = fmtInt(parseInt(slider.max)) + ' ' + sym;
+}
+
+function formatN(x){
+  return x.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})
+          .replace(/\u00A0/g," ").replace(/\u202F/g," ");
+}
+function formatDevise(x){
+  const sym=getSym(), f=formatN(x);
+  return getDevise()==="USD"? sym+" "+f : f+" "+sym;
+}
+function fmt(x){
+  const sym=getSym();
+  const f=x.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g," ");
+  return getDevise()==="USD"? sym+" "+f : f+" "+sym;
+}
+function fmtInt(x){
+  return Math.round(x).toLocaleString("fr-FR").replace(/\u00A0/g," ").replace(/\u202F/g," ");
+}
+
+/* ── Sliders ── */
+function fillSlider(el){
+  const min=parseFloat(el.min), max=parseFloat(el.max), val=parseFloat(el.value);
+  const pct = ((val-min)/(max-min))*100;
+  el.style.background = `linear-gradient(to right, var(--accent) ${pct}%, var(--slider-track) ${pct}%)`;
+}
+
+/* ── MONTANT ── */
+function onSliderMontant(){
+  const el = document.getElementById('sliderMontant');
+  const v = parseInt(el.value);
+  curMontant = v;
+  document.getElementById('montant').value = fmtInt(v);
+  fillSlider(el);
+  tryCalc();
+}
+function focusMontantInput(){
+  document.getElementById('montant').focus();
+}
+function commitMontant(){
+  const raw = document.getElementById('montant').value.replace(/\s/g,'');
+  const v = parseInt(raw);
+  if(!isNaN(v) && v > 0){
+    curMontant = v;
+    const slider = document.getElementById('sliderMontant');
+    if(v > parseInt(slider.max)) slider.max = v;
+    if(v < parseInt(slider.min)) slider.min = v;
+    slider.value = v;
+    document.getElementById('montant').value = fmtInt(v);
+    fillSlider(slider);
+    updateMontantLabels();
+    tryCalc();
+  }
+}
+
+/* ── DURÉE ── */
+function onSliderDuree(){
+  const el = document.getElementById('sliderDuree');
+  const v = parseInt(el.value);
+  curDuree = v;
+  document.getElementById('dureeInput').value = v;
+  fillSlider(el);
+  tryCalc();
+}
+function commitDuree(){
+  const v = parseInt(document.getElementById('dureeInput').value);
+  if(!isNaN(v) && v > 0){
+    curDuree = v;
+    const slider = document.getElementById('sliderDuree');
+    if(v > parseInt(slider.max)) slider.max = v;
+    if(v < parseInt(slider.min)) slider.min = v;
+    slider.value = v;
+    fillSlider(slider);
+    tryCalc();
+  }
+}
+
+/* ── TAUX ── */
+function onSliderTaux(){
+  const el = document.getElementById('sliderTaux');
+  const v = parseFloat(el.value).toFixed(2);
+  curTaux = parseFloat(v);
+  document.getElementById('tauxInput').value = v;
+  fillSlider(el);
+  tryCalc();
+}
+function commitTaux(){
+  const v = parseFloat(document.getElementById('tauxInput').value);
+  if(!isNaN(v) && v > 0){
+    curTaux = v;
+    const slider = document.getElementById('sliderTaux');
+    if(v > parseFloat(slider.max)) slider.max = v;
+    if(v < parseFloat(slider.min)) slider.min = v;
+    slider.value = v;
+    document.getElementById('tauxInput').value = v;
+    fillSlider(slider);
+    tryCalc();
+  }
+}
+
+/* ── Lance le calcul seulement si tout est renseigné ── */
+function tryCalc(){
+  if(curMontant && curDuree && curTaux) calculerSimulation();
+}
+
+/* ── UI helpers ── */
+function toggleInsurance(){
+  document.getElementById('insurance-options').style.display =
+    document.getElementById('hasInsurance').checked ? 'block':'none';
+  tryCalc();
+}
+function toggleTable(){
+  const w=document.getElementById('tableWrapper'), btn=document.getElementById('btnTableau');
+  const open=w.style.display==='block';
+  w.style.display = open?'none':'block';
+  btn.textContent = open?"≡ Tableau amortissement":"✕ Masquer le tableau";
+}
+
+/* ── Export ── */
+function exportCSV(){
+  const rows=document.querySelectorAll("table tr"); let csv=[];
+  rows.forEach(r=>{ let c=[...r.querySelectorAll("td,th")].map(c=>c.innerText.replace(/\s/g,'').replace('€','').replace(',','.')); csv.push(c.join(";")); });
+  dlFile(csv.join("\n"),"simulation_credit.csv","text/csv;charset=utf-8;");
+}
+function exportExcel(){
+  const t=document.querySelector("table").innerHTML;
+  const h=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"></head><body><table>${t}</table></body></html>`;
+  dlFile(h,"simulation_credit.xls","application/vnd.ms-excel");
+}
+function dlFile(content,name,mime){
+  const blob=new Blob([content],{type:mime}), url=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=url; a.download=name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+
+/* ── PDF propre et lisible ── */
+function telechargerPDF(){
+  if(!lastSimData){ alert("Lancez d'abord une simulation."); return; }
+  document.getElementById('pdfOverlay').classList.add('active');
+  setTimeout(()=>{
+    try{ genererPDF(); }
+    catch(e){ console.error(e); alert("Erreur PDF : "+e.message); }
+    finally{ document.getElementById('pdfOverlay').classList.remove('active'); }
+  },80);
+}
+
+function genererPDF(){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'mm',format:'a4',orientation:'portrait'});
+  const d=lastSimData;
+  const PW=210, PH=297, ML=20, MR=20, MT=20;
+  const CW=PW-ML-MR;
+  const BLUE=[0,86,210], GREEN=[39,174,96];
+  const BLACK=[20,20,20], GREY=[100,100,100], LGREY=[160,160,160];
+  const LBLUE=[235,243,255], LGREEN=[232,248,240], LTOTAL=[245,247,252];
+  const LINE=[210,220,235];
+  let y=MT;
+
+  function rule(c,lw=0.3){ doc.setDrawColor(...c); doc.setLineWidth(lw); }
+  function checkPage(need=10){
+    if(y+need>PH-18){ doc.addPage(); y=MT; addFooter(); }
+  }
+  function addFooter(){
+    const pref="Simulateur de Credit Pro  |  by ";
+    const suf="Cherif SALL";
+    const sx=(PW-doc.getTextWidth(pref+suf))/2;
+    doc.setFontSize(8).setFont(undefined,'normal').setTextColor(...LGREY);
+    doc.text(pref,sx,PH-9);
+    doc.setFont(undefined,'bold').setTextColor(...BLUE);
+    doc.text(suf,sx+doc.getTextWidth(pref),PH-9);
+  }
+
+  /* ── Titre ── */
+  doc.setFontSize(28).setFont(undefined,'bold').setTextColor(...BLACK);
+  doc.text("Simulateur de Credit",PW/2,y,{align:'center'}); y+=9;
+  doc.setFontSize(11).setFont(undefined,'normal').setTextColor(...LGREY);
+  doc.text("Analyse precise de votre financement.",PW/2,y,{align:'center'}); y+=10;
+  rule(LINE,0.5); doc.line(ML,y,ML+CW,y); y+=9;
+
+  /* ── Section résultats ── */
+  doc.setFontSize(17).setFont(undefined,'bold').setTextColor(...BLACK);
+  doc.text("Resultats",ML,y); y+=8;
+
+  /* ── Récap paramètres ── */
+  const rp=[
+    {l:"Montant : ",v:fmt(d.C)},
+    {l:"  |  Duree : ",v:d.n+" mois"},
+    {l:"  |  Taux : ",v:d.tauxAn+"%"},
+  ];
+  if(d.hasIns) rp.push({l:"  |  Assurance : ",v:d.tauxIns+"%"});
+  doc.setFontSize(9); let rx=ML;
+  rp.forEach(p=>{
+    doc.setFont(undefined,'bold').setTextColor(...BLACK); doc.text(p.l,rx,y);
+    const lw=doc.getTextWidth(p.l);
+    doc.setFont(undefined,'normal').setTextColor(...GREY); doc.text(p.v,rx+lw,y);
+    rx+=lw+doc.getTextWidth(p.v);
+  }); y+=9;
+
+  /* ── KPI boxes ── */
+  const kH=19, half=(CW-6)/2;
+  function kpiBox(bx,by,bw,bh,label,value,vc,bg){
+    doc.setFillColor(...bg); doc.roundedRect(bx,by,bw,bh,2,2,'F');
+    rule(LINE,0.3); doc.roundedRect(bx,by,bw,bh,2,2,'D');
+    doc.setFontSize(7.5).setFont(undefined,'normal').setTextColor(...LGREY);
+    doc.text(label.toUpperCase(),bx+5,by+7);
+    doc.setFontSize(13).setFont(undefined,'bold').setTextColor(...vc);
+    doc.text(value,bx+5,by+15.5); doc.setFont(undefined,'normal');
+  }
+
+  checkPage(kH+4);
+  kpiBox(ML,     y, half, kH, "Mensualite Pret (Hors Ass.)", fmt(d.M), BLUE, LBLUE);
+  kpiBox(ML+half+6, y, half, kH,
+    d.hasIns?"Assurance (Mois 1)":"Total Interets",
+    d.hasIns?fmt(d.mensIns1):fmt(d.totalInt),
+    d.hasIns?GREEN:BLUE, d.hasIns?LGREEN:LBLUE);
+  y+=kH+4;
+
+  if(d.hasIns){
+    checkPage(kH+4);
+    kpiBox(ML,       y, half, kH, "Total Interets",  fmt(d.totalInt),  BLUE,  LBLUE);
+    kpiBox(ML+half+6,y, half, kH, "Total Assurance", fmt(d.totalIns),  GREEN, LGREEN);
+    y+=kH+4;
+  }
+
+  /* ── Box total ── */
+  checkPage(26);
+  const tH=24;
+  doc.setFillColor(...LTOTAL); doc.roundedRect(ML,y,CW,tH,3,3,'F');
+  rule([190,205,235],0.4); doc.roundedRect(ML,y,CW,tH,3,3,'D');
+  doc.setFontSize(11).setFont(undefined,'normal').setTextColor(...GREY);
+  const lblTot="MONTANT TOTAL DU CREDIT (CAPITAL + INTERETS"+(d.hasIns?" + ASSURANCE":"")+")";
+  doc.text(lblTot,PW/2,y+8,{align:'center'});
+  doc.setFontSize(20).setFont(undefined,'bold').setTextColor(...BLUE);
+  doc.text(fmt(d.C+d.totalInt+d.totalIns),PW/2,y+19,{align:'center'});
+  doc.setFont(undefined,'normal'); y+=tH+9;
+
+  /* ── Graphique ── */
+  try{
+    const canvas=document.getElementById('remboursementChart');
+    const img=canvas.toDataURL('image/png', 1.0);
+    const ratio=canvas.height/canvas.width;
+    const imgW = CW;
+    const imgH = Math.min(120, Math.round(imgW * ratio));
+    checkPage(imgH+12);
+    doc.addImage(img,'PNG',ML,y,imgW,imgH); y+=imgH+5;
+    // Légende
+    doc.setFontSize(11).setFont(undefined,'normal').setTextColor(...GREY);
+    doc.setFillColor(...BLUE); doc.rect(ML,y,5,3,'F');
+    doc.text("Capital Rembourse",ML+7,y+2.5);
+    doc.setFillColor(0,194,224); doc.rect(ML+55,y,5,3,'F');
+    doc.text("Interets cumules",ML+62,y+2.5);
+    y+=9;
+  }catch(e){ console.warn(e); }
+
+  /* ── Pied de page ── */
+  if(y<PH-24){ rule(LINE,0.4); doc.line(ML,y,ML+CW,y); }
+  addFooter();
+
+  doc.save("simulation_credit_"+new Date().toISOString().slice(0,10)+".pdf");
+}
+
+/* ── CALCUL ── */
+function calculerSimulation(){
+  const C   = curMontant;
+  const n   = curDuree;
+  const tauxAn = curTaux;
+  const hasIns  = document.getElementById('hasInsurance').checked;
+  const typeIns = document.getElementById('typeAssurance').value;
+  const tauxIns = parseFloat(document.getElementById('tauxAssurance').value)||0;
+
+  if(!C||!n||!tauxAn) return;
+
+  document.getElementById("placeholder").style.display="none";
+  document.getElementById("blocResultats").style.display="block";
+
+  const t=(tauxAn/100)/12;
+  const M=t===0?C/n:(C*t)/(1-Math.pow(1+t,-n));
+  let capRest=C,totalInt=0,totalIns=0,mensIns1=0;
+  let labels=[],dCap=[],dInt=[],dRest=[];
+  document.getElementById("tableBody").innerHTML="";
+  const rows=[];
+
+  for(let m=1;m<=n;m++){
+    const intMois=capRest*t;
+    const capMois=(m===n)?capRest:M-intMois;
+    const insMois=hasIns?(typeIns==='fixe'?(C*tauxIns/100)/12:(capRest*tauxIns/100)/12):0;
+    if(m===1) mensIns1=insMois;
+    totalInt+=intMois; totalIns+=insMois; capRest-=capMois;
+    const sr=Math.max(0,capRest);
+    rows.push({m,mensTotale:M+insMois,intMois,insMois,capMois,capRest:sr});
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${m}</td><td>${formatDevise(M+insMois)}</td><td>${formatDevise(intMois)}</td><td>${formatDevise(insMois)}</td><td>${formatDevise(capMois)}</td><td>${formatDevise(sr)}</td>`;
+    document.getElementById("tableBody").appendChild(tr);
+    if(n<=24||m%12===0||m===n){ labels.push(m===n?"Fin":"M"+m); dCap.push(C-capRest); dInt.push(totalInt); dRest.push(sr); }
+  }
+
+  lastSimData={C,n,tauxAn,t,M,hasIns,typeIns,tauxIns,mensIns1,totalInt,totalIns,rows};
+
+  document.getElementById('resMensualite').textContent=formatDevise(M);
+  document.getElementById('resTotalInterets').textContent=formatDevise(totalInt);
+  document.getElementById('resCoutGlobal').textContent=formatDevise(C+totalInt+totalIns);
+  if(hasIns){
+    document.getElementById('kpiInsSingle').style.display='block';
+    document.getElementById('kpiInsTotal').style.display='block';
+    document.getElementById('resMensAssurance').textContent=formatDevise(mensIns1);
+    document.getElementById('resTotalAssurance').textContent=formatDevise(totalIns);
+  } else {
+    document.getElementById('kpiInsSingle').style.display='none';
+    document.getElementById('kpiInsTotal').style.display='none';
+  }
+
+  let parts=[
+    `<strong>Montant :</strong> ${formatDevise(C)}`,
+    `<strong>Durée :</strong> ${n} mois`,
+    `<strong>Taux :</strong> ${tauxAn}%`
+  ];
+  if(hasIns) parts.push(`<strong>Assurance :</strong> ${tauxIns}%`);
+  document.getElementById("recapSaisie").innerHTML=
+    parts.join('<span style="margin:0 7px;opacity:0.3;">|</span>');
+
+  
+
+  rebuildChart(labels, dCap, dInt, dRest);
+}
+
+function rebuildChart(labels, dCap, dInt, dRest){
+  if(!labels && lastSimData){
+    labels=[]; dCap=[]; dInt=[]; dRest=[];
+    const d=lastSimData;
+    let capRest=d.C, totalInt=0;
+    for(let m=1;m<=d.n;m++){
+      const intMois=capRest*d.t;
+      const capMois=(m===d.n)?capRest:d.M-intMois;
+      totalInt+=intMois; capRest-=capMois;
+      if(d.n<=24||m%12===0||m===d.n){ labels.push(m===d.n?"Fin":"M"+m); dCap.push(d.C-capRest); dInt.push(totalInt); dRest.push(Math.max(0, capRest)); }
+    }
+  }
+  const c = isDark
+    ? { g:'rgba(255,255,255,0.05)', tk:'rgba(201,210,228,0.62)', lg:'rgba(214,223,243,0.82)',
+        l1:'#8fb3ff', bg1:'rgba(143,179,255,0.16)', l2:'#7fe3ff', l3:'rgba(255,255,255,0.75)', tipBg:'rgba(8,12,22,0.92)' }
+    : { g:'rgba(255,255,255,0.08)', tk:'rgba(214,229,255,0.64)', lg:'rgba(230,239,255,0.85)',
+        l1:'#7eb0ff', bg1:'rgba(126,176,255,0.16)', l2:'#7fe3ff', l3:'rgba(255,255,255,0.78)', tipBg:'rgba(12,22,52,0.92)' };
+
+  const ctx = document.getElementById('remboursementChart').getContext('2d');
+  const areaCap = ctx.createLinearGradient(0, 0, 0, 320);
+  areaCap.addColorStop(0, isDark ? 'rgba(143,179,255,0.30)' : 'rgba(126,176,255,0.28)');
+  areaCap.addColorStop(1, 'rgba(126,176,255,0.02)');
+
+  if(myChart) myChart.destroy();
+  myChart=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels,
+      datasets:[
+        {label:'Capital remboursé',data:dCap,borderColor:c.l1,fill:true,
+         backgroundColor:areaCap,tension:0.34,pointRadius:0,pointHoverRadius:4,
+         borderWidth:3},
+        {label:'Intérêts cumulés',data:dInt,borderColor:c.l2,tension:0.34,
+         pointRadius:0,pointHoverRadius:4,borderWidth:2.5,borderDash:[7,5]},
+        
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      interaction:{ mode:'index', intersect:false },
+      plugins:{
+        legend:{
+          position:'bottom',
+          labels:{ color:c.lg, font:{family:'Inter',size:12,weight:'600'}, boxWidth:14, usePointStyle:true, pointStyle:'line', padding:18 }
+        },
+        tooltip:{
+          backgroundColor:c.tipBg,
+          borderColor:'rgba(255,255,255,0.08)',
+          borderWidth:1,
+          titleColor:'#ffffff',
+          bodyColor:'#eaf1ff',
+          padding:12,
+          displayColors:true,
+          callbacks:{
+            label: (context) => `${context.dataset.label} : ${formatDevise(context.parsed.y)}`
+          }
+        }
+      },
+      scales:{
+        x:{
+          grid:{color:c.g, drawBorder:false},
+          ticks:{color:c.tk,font:{size:11, weight:'600'}, maxRotation:0}
+        },
+        y:{
+          grid:{color:c.g, drawBorder:false},
+          ticks:{
+            color:c.tk,
+            font:{size:11, weight:'600'},
+            callback:(value)=>formatDevise(Number(value))
+          }
+        }
+      }
+    }
+  });
+
+  
+}
+
+/* ── INIT : sliders initialisés visuellement mais pas de calcul ── */
+window.addEventListener('DOMContentLoaded', ()=>{
+  const sM=document.getElementById('sliderMontant');
+  const sD=document.getElementById('sliderDuree');
+  const sT=document.getElementById('sliderTaux');
+  sM.value=sM.min; fillSlider(sM);
+  sD.value=sD.min; fillSlider(sD);
+  sT.value=sT.min; fillSlider(sT);
+  updateMontantLabels();
+});
+</script>
+
+</body>
+</html>
